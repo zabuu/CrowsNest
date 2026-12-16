@@ -218,7 +218,7 @@ private fun ServerUrlField(
     onTextChange: (String) -> Unit,
     onSubmit: () -> Unit,
 ) {
-    // JellySam TV: select the field on open so the remote works straight away
+    // Crow's Nest: select the field on open so the remote works straight away
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
