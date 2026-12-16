@@ -51,9 +51,11 @@ class AppUpdater(private val activity: FragmentActivity) {
     }
 
     private fun fetchLatestRelease(): Release? {
-        val connection = URL("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest")
+        // The timestamp skips GitHub's edge cache, which can serve the previous release for a minute or two
+        val connection = URL("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest?t=${System.currentTimeMillis()}")
             .openConnection() as HttpURLConnection
         connection.setRequestProperty("Accept", "application/vnd.github+json")
+        connection.setRequestProperty("Cache-Control", "no-cache")
         connection.setRequestProperty("User-Agent", "CrowsNest-Updater")
         connection.connectTimeout = TIMEOUT_MS
         connection.readTimeout = TIMEOUT_MS
