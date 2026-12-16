@@ -2,6 +2,7 @@ const features = [
     "castmenuhashchange",
     "clientsettings",
     "displaylanguage",
+    "displaymode",
     "downloadmanagement",
     "exit",
     "externallinks",
@@ -15,6 +16,17 @@ const features = [
     "subtitleappearancesettings",
     "subtitleburnsettings"
 ];
+
+// Crow's Nest: app-only style tweaks (the server's custom CSS still applies on top)
+(function injectTvStyles() {
+    const style = document.createElement("style");
+    style.id = "crowsnest-app-styles";
+    style.textContent = `
+        html, body, * { scrollbar-width: none !important; }
+        ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+})();
 
 const plugins = [
     'NavigationPlugin',
@@ -106,7 +118,9 @@ function getDeviceProfile(profileBuilder, item) {
 window.NativeShell.AppHost = {
     init() {},
     getDefaultLayout() {
-        return "mobile";
+        // Crow's Nest: use jellyfin-web's TV layout (D-pad focus navigation).
+        // Can be changed in Settings > Display > Display mode.
+        return "tv";
     },
     supports(command) {
         command = command.toLowerCase();

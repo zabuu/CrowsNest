@@ -1,6 +1,7 @@
 package org.jellyfin.mobile.webapp
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
@@ -33,6 +34,7 @@ import org.jellyfin.mobile.bridge.NativePlayer
 import org.jellyfin.mobile.data.entity.ServerEntity
 import org.jellyfin.mobile.databinding.FragmentWebviewBinding
 import org.jellyfin.mobile.setup.ConnectFragment
+import org.jellyfin.mobile.update.AppUpdater
 import org.jellyfin.mobile.utils.AndroidVersion
 import org.jellyfin.mobile.utils.BackPressInterceptor
 import org.jellyfin.mobile.utils.Constants
@@ -102,8 +104,15 @@ class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClien
                 runOnUiThread {
                     webViewBinding.loadingContainer.isVisible = false
                     webView.fadeIn()
+                    // Crow's Nest: give the page focus so the remote's D-pad keys reach it
+                    webView.requestFocus()
+                    // Crow's Nest: look for a newer release once per launch
+                    activity?.let { AppUpdater(it).checkInBackground() }
                 }
-                requestNoBatteryOptimizations(webViewBinding.root)
+                // Crow's Nest: the battery-optimization prompt is a phone thing; skip it on TV
+                if (!requireContext().packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+                    requestNoBatteryOptimizations(webViewBinding.root)
+                }
             }
 
             override fun onErrorReceived() {
@@ -185,6 +194,9 @@ class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClien
         webViewClient = jellyfinWebViewClient
         webChromeClient = JellyfinWebChromeClient(this@WebViewFragment)
         settings.applyDefault()
+        // Crow's Nest: no native scrollbars on TV
+        isVerticalScrollBarEnabled = false
+        isHorizontalScrollBarEnabled = false
         addJavascriptInterface(NativeInterface(requireContext()), "NativeInterface")
         addJavascriptInterface(nativePlayer, "NativePlayer")
         addJavascriptInterface(externalPlayer, "ExternalPlayer")
