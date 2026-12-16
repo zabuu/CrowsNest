@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tv_app_name" translatable="false">Crow’s Nest</string>
+    <string name="tv_subtitle_timing" translatable="false">Subtitle timing</string>
+    <string name="tv_subtitle_timing_hint" translatable="false">Later if subtitles come too early, earlier if they come too late. Resets when you stop watching.</string>
+    <string name="tv_subtitle_in_sync" translatable="false">No offset</string>
+    <string name="tv_subtitle_later" translatable="false">%1$s later</string>
+    <string name="tv_subtitle_earlier" translatable="false">%1$s earlier</string>
+    <string name="tv_reset" translatable="false">Reset</string>
+    <string name="tv_done" translatable="false">Done</string>
 </resources>

@@ -113,6 +113,7 @@
         android:id="@+id/speed_button"
         style="@style/TvPlayerButton"
         android:layout_marginEnd="@dimen/tv_btn_gap"
+        android:visibility="gone"
         android:nextFocusUp="@id/exo_progress"
         android:src="@drawable/ic_slow_motion_video_white_24dp"
         app:layout_constraintBottom_toBottomOf="@id/play_pause_container"
@@ -140,13 +141,24 @@
         app:layout_constraintTop_toTopOf="@id/play_pause_container" />
 
     <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/subtitle_offset_button"
+        style="@style/TvPlayerButton"
+        android:layout_marginEnd="@dimen/tv_btn_gap"
+        android:contentDescription="@string/tv_subtitle_timing"
+        android:nextFocusUp="@id/exo_progress"
+        android:src="@drawable/ic_subtitle_timing_24dp"
+        app:layout_constraintBottom_toBottomOf="@id/play_pause_container"
+        app:layout_constraintEnd_toStartOf="@id/audio_streams_button"
+        app:layout_constraintTop_toTopOf="@id/play_pause_container" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
         android:id="@+id/subtitles_button"
         style="@style/TvPlayerButton"
         android:layout_marginEnd="@dimen/tv_btn_gap"
         android:nextFocusUp="@id/exo_progress"
         android:src="@drawable/ic_subtitles_stateful_24dp"
         app:layout_constraintBottom_toBottomOf="@id/play_pause_container"
-        app:layout_constraintEnd_toStartOf="@id/audio_streams_button"
+        app:layout_constraintEnd_toStartOf="@id/subtitle_offset_button"
         app:layout_constraintTop_toTopOf="@id/play_pause_container" />
 
     <!-- Not useful on a TV; kept (hidden) because the shared code binds them -->

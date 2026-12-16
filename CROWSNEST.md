@@ -14,6 +14,8 @@ Changes from upstream:
   (and `window.CrowsNestTV`), so server-side CSS/scripts can give the TV its own layout without touching browsers.
 - The video player works with the remote: OK pauses and shows the controls, Left/Right skip 10 s, Up jumps to
   subtitles/audio, Back hides the controls. On TVs the controls use a TV layout (`res/layout-television`).
+- Subtitles are white with a thin dark outline and no box, and can be shifted earlier/later by any amount
+  (timer button in the TV player controls; resets when playback stops).
 
 ## Building
 

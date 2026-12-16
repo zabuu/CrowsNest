@@ -4,20 +4,27 @@ import android.app.Activity
 import android.app.PictureInPictureParams
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.OrientationEventListener
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.WebView
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+import android.webkit.WebView
+import android.widget.Button
 import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.annotation.RequiresApi
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -28,7 +35,9 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.Player
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.R as Media3R
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.widget.AssSubtitleView
 import kotlinx.coroutines.Job
@@ -41,6 +50,7 @@ import org.jellyfin.mobile.player.PlayerException
 import org.jellyfin.mobile.player.PlayerViewModel
 import org.jellyfin.mobile.player.interaction.PlayOptions
 import org.jellyfin.mobile.player.interaction.PlayerWebPreferences
+import org.jellyfin.mobile.player.subtitles.SubtitleOffset
 import org.jellyfin.mobile.player.ui.playermenuhelper.PlayerMenuHelper
 import org.jellyfin.mobile.utils.AndroidVersion
 import org.jellyfin.mobile.utils.BackPressInterceptor
@@ -58,8 +68,8 @@ import org.jellyfin.mobile.utils.toast
 import org.jellyfin.sdk.model.api.MediaSegmentDto
 import org.jellyfin.sdk.model.api.MediaStream
 import org.koin.android.ext.android.inject
+import kotlin.math.abs
 import kotlin.math.max
-import androidx.media3.ui.R as Media3R
 
 @Suppress("TooManyFunctions")
 class PlayerFragment : Fragment(), BackPressInterceptor {
@@ -229,6 +239,20 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
         fullscreenSwitcher.setOnClickListener {
             toggleFullscreen()
         }
+
+        // Crow's Nest: clean subtitles: white text, thin dark outline, no box behind them
+        playerView.subtitleView?.setStyle(
+            CaptionStyleCompat(
+                Color.WHITE,
+                Color.TRANSPARENT,
+                Color.TRANSPARENT,
+                CaptionStyleCompat.EDGE_TYPE_OUTLINE,
+                SUBTITLE_OUTLINE_COLOR,
+                Typeface.create("sans-serif-medium", Typeface.NORMAL),
+            ),
+        )
+        // Crow's Nest: subtitle timing (TV controls only)
+        playerControlsBinding.subtitleOffsetButton?.setOnClickListener { showSubtitleOffsetDialog() }
 
         // Crow's Nest: take focus from the web page underneath so the remote drives the player,
         // and make Left/Right on the seek bar move in 10 second steps
@@ -501,6 +525,96 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
 
     private val consumedKeyDowns = mutableSetOf<Int>()
 
+    /**
+     * Crow's Nest: shift subtitles by any number of milliseconds (see [SubtitleOffset]).
+     * Changes apply live; the player re-reads subtitles at the current position shortly after the last press.
+     */
+    private fun showSubtitleOffsetDialog() {
+        val context = requireContext()
+        val density = resources.displayMetrics.density
+        val value = TextView(context).apply {
+            textSize = 26f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, (8 * density).toInt(), 0, (4 * density).toInt())
+        }
+        val hint = TextView(context).apply {
+            text = getString(R.string.tv_subtitle_timing_hint)
+            textSize = 13f
+            alpha = 0.7f
+            gravity = Gravity.CENTER
+        }
+        fun describe(ms: Long): String {
+            if (ms == 0L) return getString(R.string.tv_subtitle_in_sync)
+            val amount = abs(ms).let { if (it >= 1000) "%.1f s".format(it / 1000.0) else "$it ms" }
+            return getString(if (ms > 0) R.string.tv_subtitle_later else R.string.tv_subtitle_earlier, amount)
+        }
+        // Re-read subtitles at the current position once the presses settle (or when the dialog closes)
+        val handler = Handler(Looper.getMainLooper())
+        var pending = false
+        val reapply = Runnable {
+            pending = false
+            viewModel.playerOrNull?.let { it.seekTo(it.currentPosition) }
+        }
+        fun change(deltaMs: Long?) {
+            SubtitleOffset.offsetMs = if (deltaMs == null) 0L else SubtitleOffset.offsetMs + deltaMs
+            value.text = describe(SubtitleOffset.offsetMs)
+            playerView.subtitleView?.setCues(emptyList()) // the line on screen belongs to the old timing
+            handler.removeCallbacks(reapply)
+            pending = true
+            handler.postDelayed(reapply, SUBTITLE_REAPPLY_DELAY_MS)
+        }
+        value.text = describe(SubtitleOffset.offsetMs)
+        val steps = listOf(-1000L to "−1 s", -100L to "−0.1 s", 100L to "+0.1 s", 1000L to "+1 s")
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            steps.forEach { (delta, label) ->
+                addView(
+                    Button(context).apply {
+                        text = label
+                        isAllCaps = false
+                        setOnClickListener { change(delta) }
+                    },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginStart = (4 * density).toInt()
+                        marginEnd = (4 * density).toInt()
+                    },
+                )
+            }
+        }
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = (20 * density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(value)
+            addView(hint)
+            addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (14 * density).toInt() })
+        }
+        suppressControllerAutoHide(true)
+        AlertDialog.Builder(context)
+            .setTitle(R.string.tv_subtitle_timing)
+            .setView(content)
+            .setNeutralButton(R.string.tv_reset, null)
+            .setPositiveButton(R.string.tv_done, null)
+            .setOnDismissListener {
+                if (pending) {
+                    handler.removeCallbacks(reapply)
+                    reapply.run()
+                }
+                suppressControllerAutoHide(false)
+            }
+            .create()
+            .apply {
+                setOnShowListener {
+                    // Reset keeps the dialog open
+                    getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { change(null) }
+                    row.getChildAt(2)?.requestFocus()
+                }
+            }
+            .show()
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         // Crow's Nest: hand focus back to the web page so the remote works there again
@@ -537,6 +651,8 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
 
     private companion object {
         const val TV_SEEK_STEP_MS = 10_000L
+        const val SUBTITLE_REAPPLY_DELAY_MS = 600L
+        const val SUBTITLE_OUTLINE_COLOR = 0xFF141414.toInt()
         val TV_KEYS = setOf(
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER,
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,

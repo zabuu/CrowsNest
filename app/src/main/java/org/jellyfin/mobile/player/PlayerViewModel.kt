@@ -2,10 +2,12 @@ package org.jellyfin.mobile.player
 
 import android.annotation.SuppressLint
 import android.app.Application
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.os.Looper
 import androidx.core.content.getSystemService
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
@@ -20,11 +22,13 @@ import androidx.media3.common.util.Clock
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.analytics.DefaultAnalyticsCollector
 import androidx.media3.exoplayer.mediacodec.MediaCodecDecoderException
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.util.EventLogger
 import io.github.peerless2012.ass.media.AssHandler
@@ -49,6 +53,9 @@ import org.jellyfin.mobile.player.mediasegments.MediaSegmentRepository
 import org.jellyfin.mobile.player.queue.QueueManager
 import org.jellyfin.mobile.player.source.JellyfinMediaSource
 import org.jellyfin.mobile.player.source.RemoteJellyfinMediaSource
+import org.jellyfin.mobile.player.subtitles.DelayedTextOutput
+import org.jellyfin.mobile.player.subtitles.SubtitleOffset
+import org.jellyfin.mobile.player.subtitles.SubtitleOffsetRenderer
 import org.jellyfin.mobile.player.ui.DecoderType
 import org.jellyfin.mobile.player.ui.DisplayPreferences
 import org.jellyfin.mobile.player.ui.PlayState
@@ -242,7 +249,22 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
             else -> DefaultLoadControl()
         }
         val appPreferences: AppPreferences = get()
-        val renderersFactory = DefaultRenderersFactory(getApplication()).apply {
+        // Crow's Nest: every new player starts with no subtitle offset
+        SubtitleOffset.offsetMs = 0L
+        val renderersFactory = object : DefaultRenderersFactory(getApplication()) {
+            // Crow's Nest: wrap text renderers so subtitles can be shifted (SubtitleOffset)
+            override fun buildTextRenderers(
+                context: Context,
+                output: TextOutput,
+                outputLooper: Looper,
+                extensionRendererMode: Int,
+                out: ArrayList<Renderer>,
+            ) {
+                val start = out.size
+                super.buildTextRenderers(context, DelayedTextOutput(output, outputLooper), outputLooper, extensionRendererMode, out)
+                for (i in start until out.size) out[i] = SubtitleOffsetRenderer(out[i])
+            }
+        }.apply {
             setEnableDecoderFallback(true) // Fallback only works if initialization fails, not decoding at playback time
             val rendererMode = when {
                 fallbackPreferExtensionRenderers -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
@@ -286,6 +308,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
         }.build().apply {
             addListener(this@PlayerViewModel)
             applyDefaultAudioAttributes(C.AUDIO_CONTENT_TYPE_MOVIE)
+            val player = this
+            SubtitleOffset.positionMs = { player.currentPosition }
             if (appPreferences.exoPlayerDirectPlayAss) get<AssHandler>().init(this)
         }
     }
@@ -297,6 +321,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
         notificationHelper.dismissNotification()
         mediaSession.isActive = false
         mediaSession.release()
+        SubtitleOffset.positionMs = null
         playerOrNull?.run {
             removeListener(this@PlayerViewModel)
             release()
@@ -377,6 +402,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
         analyticsCollector.release()
         val playedTime = (playerOrNull?.currentPosition ?: 0L).milliseconds
         // Stop and release the player without ending playback
+        SubtitleOffset.positionMs = null
         playerOrNull?.run {
             removeListener(this@PlayerViewModel)
             release()
