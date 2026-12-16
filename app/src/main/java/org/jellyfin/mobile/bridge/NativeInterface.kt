@@ -3,6 +3,7 @@ package org.jellyfin.mobile.bridge
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.session.PlaybackState
 import android.webkit.JavascriptInterface
 import androidx.core.content.ContextCompat
@@ -65,6 +66,8 @@ class NativeInterface(private val context: Context) : KoinComponent {
             put("deviceName", name)
             put("appName", clientInfo.name)
             put("appVersion", clientInfo.version)
+            // Crow's Nest: lets the web page switch to its TV layout (html.cnest-tv)
+            put("isTv", context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
         }.toString()
     } catch (e: Exception) {
         null

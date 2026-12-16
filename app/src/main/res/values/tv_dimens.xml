@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Crow's Nest TV player sizes (1080p TV = 960 x 540 dp) -->
+<resources>
+    <dimen name="tv_safe_h">48dp</dimen>
+    <dimen name="tv_safe_v">28dp</dimen>
+    <dimen name="tv_btn">44dp</dimen>
+    <dimen name="tv_btn_big">56dp</dimen>
+    <dimen name="tv_btn_pad">10dp</dimen>
+    <dimen name="tv_btn_gap">12dp</dimen>
+</resources>

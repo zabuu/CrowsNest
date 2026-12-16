@@ -10,10 +10,16 @@ Changes from upstream:
 - Opens jellyfin-web in its TV layout (D-pad navigation). Change it in Settings → Display → Display mode.
 - Remote-friendly focus on the server screen and in the web view; phone-only prompts are hidden on TV.
 - Updates itself from this repo's GitHub releases.
+- Reports itself to the server as "Crow's Nest TV", and on TV devices tags the page with `<html class="cnest-tv">`
+  (and `window.CrowsNestTV`), so server-side CSS/scripts can give the TV its own layout without touching browsers.
+- The video player works with the remote: OK pauses and shows the controls, Left/Right skip 10 s, Up jumps to
+  subtitles/audio, Back hides the controls. On TVs the controls use a TV layout (`res/layout-television`).
 
 ## Building
 
 JDK 17+, Android SDK. `./gradlew assembleLibreDebug` for a test build.
+For a release build you can inspect with `chrome://inspect` over adb, add `-Pcrowsnest.webdebug=true`
+(never for published releases).
 
 ## Releasing an update
 

@@ -43,7 +43,13 @@ for (const plugin of plugins) {
     };
 }
 
-const { deviceId, deviceName, appName, appVersion } = JSON.parse(window.NativeInterface.getDeviceInformation());
+const { deviceId, deviceName, appName, appVersion, isTv } = JSON.parse(window.NativeInterface.getDeviceInformation());
+
+// Crow's Nest: mark the page so the server's TV-only styles and scripts apply (browsers never get this class)
+if (isTv) {
+    document.documentElement.classList.add("cnest-tv");
+    window.CrowsNestTV = { appVersion };
+}
 const codecCaps = JSON.parse(window.NativeInterface.getCodecCapabilities());
 
 window.NativeShell = {

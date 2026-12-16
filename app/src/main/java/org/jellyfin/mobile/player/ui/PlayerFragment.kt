@@ -9,10 +9,12 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.OrientationEventListener
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.WebView
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
 import android.widget.ImageButton
 import androidx.annotation.RequiresApi
@@ -227,6 +229,12 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
         fullscreenSwitcher.setOnClickListener {
             toggleFullscreen()
         }
+
+        // Crow's Nest: take focus from the web page underneath so the remote drives the player,
+        // and make Left/Right on the seek bar move in 10 second steps
+        playerControlsBinding.exoProgress.setKeyTimeIncrement(TV_SEEK_STEP_MS)
+        playerView.isFocusable = true
+        playerView.requestFocus()
     }
 
     override fun onStart() {
@@ -431,8 +439,72 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
         orientationListener.disable()
     }
 
+    /**
+     * Crow's Nest: remote-control handling, called by MainActivity before normal key dispatch.
+     *
+     * Controls hidden: OK pauses and shows them, Left/Right skip 10 s, Up jumps to subtitles/audio,
+     * Down shows them. Controls shown: keys move focus between the buttons as usual and Back hides them.
+     *
+     * @return true if the event was consumed
+     */
+    fun onTvKeyEvent(event: KeyEvent): Boolean {
+        if (!isVisible || _playerBinding == null || !playerView.useController) return false
+        val keyCode = event.keyCode
+        if (keyCode !in TV_KEYS) return false
+
+        if (event.action == KeyEvent.ACTION_UP) {
+            // Swallow the matching key-up of anything we consumed on key-down
+            return consumedKeyDowns.remove(keyCode)
+        }
+        if (event.action != KeyEvent.ACTION_DOWN) return false
+
+        val controlsShown = playerView.isControllerFullyVisible
+        val focusInControls = playerControlsView.findFocus() != null
+        val handled = when {
+            keyCode == KeyEvent.KEYCODE_BACK -> {
+                if (controlsShown) playerView.hideController()
+                controlsShown
+            }
+            controlsShown && focusInControls -> false // normal focus navigation inside the controls
+            else -> {
+                handleRemoteWithControlsHidden(keyCode, event.repeatCount)
+                true
+            }
+        }
+        if (handled) consumedKeyDowns.add(keyCode)
+        return handled
+    }
+
+    private fun handleRemoteWithControlsHidden(keyCode: Int, repeatCount: Int) {
+        val controls = playerControlsBinding
+        playerView.showController()
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                if (repeatCount == 0) viewModel.playerOrNull?.pause()
+                controls.exoPlayPause.requestFocus()
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT -> {
+                onSeekByOffset(-TV_SEEK_STEP_MS)
+                controls.exoProgress.requestFocus()
+            }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                onSeekByOffset(TV_SEEK_STEP_MS)
+                controls.exoProgress.requestFocus()
+            }
+            KeyEvent.KEYCODE_DPAD_UP -> {
+                val target = if (controls.subtitlesButton.isVisible) controls.subtitlesButton else controls.audioStreamsButton
+                target.requestFocus()
+            }
+            else -> controls.exoPlayPause.requestFocus()
+        }
+    }
+
+    private val consumedKeyDowns = mutableSetOf<Int>()
+
     override fun onDestroyView() {
         super.onDestroyView()
+        // Crow's Nest: hand focus back to the web page so the remote works there again
+        activity?.window?.decorView?.let { root -> findWebView(root)?.requestFocus() }
         // Detach player from PlayerView
         playerView.player = null
 
@@ -455,5 +527,20 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
 
     fun setPlayerMenuHelper(menuHelper: PlayerMenuHelper) {
         viewModel.setPlayerMenuHelper(menuHelper)
+    }
+
+    private fun findWebView(view: View): WebView? = when (view) {
+        is WebView -> view
+        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { findWebView(view.getChildAt(it)) }
+        else -> null
+    }
+
+    private companion object {
+        const val TV_SEEK_STEP_MS = 10_000L
+        val TV_KEYS = setOf(
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER,
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_BACK,
+        )
     }
 }

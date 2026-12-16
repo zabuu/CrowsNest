@@ -34,6 +34,8 @@ android {
         // Crow's Nest: separate app id so it installs alongside the official Jellyfin apps
         applicationId = "io.github.zabuu.crowsnest"
         // GitHub repo ("owner/name") whose releases the app updates itself from; blank disables updates
+        // Local dev builds only (-Pcrowsnest.webdebug=true): allow inspecting the WebView over adb
+        buildConfigField("boolean", "WEB_DEBUG", "${getProperty("crowsnest.webdebug") == "true"}")
         buildConfigField("String", "UPDATE_REPO", "\"${getProperty("crowsnest.update.repo") ?: "zabuu/CrowsNest"}\"")
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()

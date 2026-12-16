@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.IBinder
 import android.provider.Settings
+import android.view.KeyEvent
 import android.view.OrientationEventListener
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -189,6 +190,14 @@ class MainActivity : AppCompatActivity() {
     override fun onSupportNavigateUp(): Boolean {
         onBackPressedDispatcher.onBackPressed()
         return true
+    }
+
+    // Crow's Nest: give the video player first go at remote keys while it's showing,
+    // otherwise they reach the hidden web page underneath
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val player = supportFragmentManager.fragments.lastOrNull { it is PlayerFragment && it.isVisible } as PlayerFragment?
+        if (player?.onTvKeyEvent(event) == true) return true
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onUserLeaveHint() {

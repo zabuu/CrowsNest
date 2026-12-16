@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Crow's Nest TV player buttons: round glass, gold + dark icon when focused -->
+    <style name="TvPlayerButton">
+        <item name="android:layout_width">@dimen/tv_btn</item>
+        <item name="android:layout_height">@dimen/tv_btn</item>
+        <item name="android:background">@drawable/tv_control_bg</item>
+        <item name="android:padding">@dimen/tv_btn_pad</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:focusable">true</item>
+        <item name="tint">@color/tv_control_tint</item>
+    </style>
+    <style name="TvPlayerTitle" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+</resources>

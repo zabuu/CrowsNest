@@ -20,7 +20,7 @@ class JellyfinApplication : Application() {
         // Setup logging
         Timber.plant(JellyTree())
 
-        if (BuildConfig.DEBUG) {
+        if (BuildConfig.DEBUG || BuildConfig.WEB_DEBUG) {
             // Enable WebView debugging
             if (isWebViewSupported()) {
                 WebView.setWebContentsDebuggingEnabled(true)

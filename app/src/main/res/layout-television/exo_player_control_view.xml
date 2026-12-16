@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Crow's Nest TV: player controls for the remote. Same view ids as layout/exo_player_control_view.xml
+  so PlayerFragment / PlayerMenus work unchanged; only the arrangement and styling differ.
+  Top: title + clock. Bottom: seek bar, times, then [prev, chapter-, play, chapter+, next] in the
+  middle and [subtitles, audio, quality, speed, info] on the right.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/player_controls"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/tv_player_scrim">
+
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/tv_safe_h"
+        android:layout_marginTop="@dimen/tv_safe_v"
+        android:background="@android:color/transparent"
+        android:focusable="false"
+        app:contentInsetStart="0dp"
+        app:layout_constraintEnd_toStartOf="@id/tv_clock"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:titleTextAppearance="@style/TvPlayerTitle"
+        tools:title="The Gilded Age - S4:E5 - Dinner Is Served" />
+
+    <TextClock
+        android:id="@+id/tv_clock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/tv_safe_v"
+        android:layout_marginEnd="@dimen/tv_safe_h"
+        android:textColor="#FFFFFF"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Bottom controls row -->
+    <FrameLayout
+        android:id="@+id/play_pause_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/tv_safe_v"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/exo_play_pause"
+            style="@style/TvPlayerButton"
+            android:layout_width="@dimen/tv_btn_big"
+            android:layout_height="@dimen/tv_btn_big"
+            android:nextFocusUp="@id/exo_progress" />
+    </FrameLayout>
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/previous_chapter_button"
+        style="@style/TvPlayerButton"
+        android:layout_marginEnd="@dimen/tv_btn_gap"
+        android:nextFocusUp="@id/exo_progress"
+        android:src="@drawable/ic_skip_previous_chapter_black_32dp"
+        app:layout_constraintBottom_toBottomOf="@id/play_pause_container"
+        app:layout_constraintEnd_toStartOf="@id/play_pause_container"
+        app:layout_constraintTop_toTopOf="@id/play_pause_container" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/previous_button"
+        style="@style/TvPlayerButton"
+        android:layout_marginEnd="@dimen/tv_btn_gap"
+        android:nextFocusUp="@id/exo_progress"
+        android:src="@drawable/ic_skip_previous_black_32dp"
+        app:layout_constraintBottom_toBottomOf="@id/play_pause_container"
+        app:layout_constraintEnd_toStartOf="@id/previous_chapter_button"
+        app:layout_constraintTop_toTopOf="@id/play_pause_container" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/next_chapter_button"
+        style="@style/TvPlayerButton"
+        android:layout_marginStart="@dimen/tv_btn_gap"
+        android:nextFocusUp="@id/exo_progress"
+        android:src="@drawable/ic_skip_next_chapter_black_32dp"
+        app:layout_constraintBottom_toBottomOf="@id/play_pause_container"
+        app:layout_constraintStart_toEndOf="@id/play_pause_container"
+        app:layout_constraintTop_toTopOf="@id/play_pause_container" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/next_button"
+        style="@style/TvPlayerButton"
+        android:layout_marginStart="@dimen/tv_btn_gap"
+        android:nextFocusUp="@id/exo_progress"
+        android:src="@drawable/ic_skip_next_black_32dp"
+        app:layout_constraintBottom_toBottomOf="@id/play_pause_container"
+        app:layout_constraintStart_toEndOf="@id/next_chapter_button"
+        app:layout_constraintTop_toTopOf="@id/play_pause_container" />
+
+    <!-- Right-hand group, laid out right to left -->
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/info_button"
+        style="@style/TvPlayerButton"
+        android:layout_marginEnd="@dimen/tv_safe_h"
+        android:nextFocusUp="@id/exo_progress"
+        android:src="@drawable/ic_info_white_24dp"
+        app:layout_constraintBottom_toBottomOf="@id/play_pause_container"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/play_pause_container" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/speed_button"
+        style="@style/TvPlayerButton"
+        android:layout_marginEnd="@dimen/tv_btn_gap"
+        android:nextFocusUp="@id/exo_progress"
+        android:src="@drawable/ic_slow_motion_video_white_24dp"
+        app:layout_constraintBottom_toBottomOf="@id/play_pause_container"
+        app:layout_constraintEnd_toStartOf="@id/info_button"
+        app:layout_constraintTop_toTopOf="@id/play_pause_container" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/quality_button"
+        style="@style/TvPlayerButton"
+        android:layout_marginEnd="@dimen/tv_btn_gap"
+        android:nextFocusUp="@id/exo_progress"
+        android:src="@drawable/ic_settings_white_24dp"
+        app:layout_constraintBottom_toBottomOf="@id/play_pause_container"
+        app:layout_constraintEnd_toStartOf="@id/speed_button"
+        app:layout_constraintTop_toTopOf="@id/play_pause_container" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/audio_streams_button"
+        style="@style/TvPlayerButton"
+        android:layout_marginEnd="@dimen/tv_btn_gap"
+        android:nextFocusUp="@id/exo_progress"
+        android:src="@drawable/ic_music_note_white_24dp"
+        app:layout_constraintBottom_toBottomOf="@id/play_pause_container"
+        app:layout_constraintEnd_toStartOf="@id/quality_button"
+        app:layout_constraintTop_toTopOf="@id/play_pause_container" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/subtitles_button"
+        style="@style/TvPlayerButton"
+        android:layout_marginEnd="@dimen/tv_btn_gap"
+        android:nextFocusUp="@id/exo_progress"
+        android:src="@drawable/ic_subtitles_stateful_24dp"
+        app:layout_constraintBottom_toBottomOf="@id/play_pause_container"
+        app:layout_constraintEnd_toStartOf="@id/audio_streams_button"
+        app:layout_constraintTop_toTopOf="@id/play_pause_container" />
+
+    <!-- Not useful on a TV; kept (hidden) because the shared code binds them -->
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/lock_screen_button"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/decoder_button"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/fullscreen_switcher"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/controls_barrier"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="top"
+        app:constraint_referenced_ids="play_pause_container" />
+
+    <!-- Times under the seek bar -->
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/exo_position"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/tv_safe_h"
+        android:layout_marginBottom="14dp"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toTopOf="@id/controls_barrier"
+        app:layout_constraintStart_toStartOf="parent"
+        tools:text="18:42" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/exo_duration"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/tv_safe_h"
+        android:layout_marginBottom="14dp"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toTopOf="@id/controls_barrier"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:text="51:10" />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/seek_bar_container"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="40dp"
+        android:layout_marginEnd="40dp"
+        app:layout_constraintBottom_toTopOf="@id/exo_position"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/chapter_marking_container"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <androidx.media3.ui.DefaultTimeBar
+            android:id="@+id/exo_progress"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:background="@drawable/tv_timebar_focus"
+            android:focusable="true"
+            android:nextFocusDown="@id/exo_play_pause"
+            app:bar_height="5dp"
+            app:buffered_color="#59FFFFFF"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:played_color="#E8B04F"
+            app:scrubber_color="#FFFFFF"
+            app:scrubber_dragged_size="22dp"
+            app:scrubber_enabled_size="15dp"
+            app:touch_target_height="28dp"
+            app:unplayed_color="#40FFFFFF" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <FrameLayout
+        android:id="@+id/trickplay_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:background="#FFFFFF"
+        android:elevation="8dp"
+        android:padding="2dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/seek_bar_container"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/trickplay_thumbnail"
+            android:layout_width="wrap_content"
+            android:layout_height="108dp"
+            android:scaleType="fitXY" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingBottom="6dp">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/trickplay_chapter_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:shadowColor="#FF000000"
+                android:shadowRadius="6"
+                android:textColor="@android:color/white"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/trickplay_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:shadowColor="#FF000000"
+                android:shadowRadius="6"
+                android:textColor="@android:color/white"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
