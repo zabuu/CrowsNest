@@ -50,11 +50,13 @@ import org.jellyfin.mobile.utils.requestNoBatteryOptimizations
 import org.jellyfin.mobile.utils.runOnUiThread
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import okhttp3.OkHttpClient
 
 class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClient.FileChooserListener {
     val appPreferences: AppPreferences by inject()
     private val mainViewModel: MainViewModel by activityViewModel()
     private val webappFunctionChannel: WebappFunctionChannel by inject()
+    private val okHttpClient: OkHttpClient by inject()
     private lateinit var assetsPathHandler: AssetsPathHandler
     private lateinit var jellyfinWebViewClient: JellyfinWebViewClient
     private val nativePlayer: NativePlayer by inject()
@@ -89,11 +91,13 @@ class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClien
         }
 
         assetsPathHandler = AssetsPathHandler(requireContext())
+        val imageCache = WebImageCache(requireContext().applicationContext, okHttpClient, server.hostname)
         jellyfinWebViewClient = object : JellyfinWebViewClient(
             lifecycleScope,
             server,
             assetsPathHandler,
             mainViewModel,
+            imageCache,
         ) {
             override fun onConnectedToWebapp() {
                 val webViewBinding = webViewBinding ?: return
@@ -194,7 +198,10 @@ class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClien
         webViewClient = jellyfinWebViewClient
         webChromeClient = JellyfinWebChromeClient(this@WebViewFragment)
         settings.applyDefault()
-        // Crow's Nest: no native scrollbars on TV
+        // Crow's Nest: keep the WebView renderer at high priority on TV and hide native scrollbars
+        if (AndroidVersion.isAtLeastO) {
+            setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+        }
         isVerticalScrollBarEnabled = false
         isHorizontalScrollBarEnabled = false
         addJavascriptInterface(NativeInterface(requireContext()), "NativeInterface")

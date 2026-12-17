@@ -35,6 +35,9 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.common.text.CueGroup
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.R as Media3R
@@ -50,6 +53,7 @@ import org.jellyfin.mobile.player.PlayerException
 import org.jellyfin.mobile.player.PlayerViewModel
 import org.jellyfin.mobile.player.interaction.PlayOptions
 import org.jellyfin.mobile.player.interaction.PlayerWebPreferences
+import org.jellyfin.mobile.player.subtitles.CrowsNestSubtitleView
 import org.jellyfin.mobile.player.subtitles.SubtitleOffset
 import org.jellyfin.mobile.player.ui.playermenuhelper.PlayerMenuHelper
 import org.jellyfin.mobile.utils.AndroidVersion
@@ -88,6 +92,28 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
     private val fullscreenSwitcher: ImageButton get() = playerControlsBinding.fullscreenSwitcher
     private var playerMenus: PlayerMenus? = null
 
+    // Crow's Nest: text subtitles are drawn by our own view (see CrowsNestSubtitleView); picture-based
+    // subtitles stay with media3's SubtitleView. This listener runs after PlayerView's own (it's added
+    // after the player is attached), so it gets the last word on what each view shows.
+    private var crowsNestSubs: CrowsNestSubtitleView? = null
+    private var subsPlayer: Player? = null
+    private val subsListener = object : Player.Listener {
+        override fun onCues(cueGroup: CueGroup) {
+            val subs = crowsNestSubs ?: return
+            if (subs.failed) return // media3 keeps showing everything itself
+            subs.setCues(cueGroup.cues)
+            playerView.subtitleView?.setCues(cueGroup.cues.filter { it.bitmap != null })
+        }
+
+        override fun onVideoSizeChanged(videoSize: VideoSize) = updateSubtitleFrame(videoSize)
+    }
+
+    private fun updateSubtitleFrame(videoSize: VideoSize) {
+        val fits = playerView.resizeMode == AspectRatioFrameLayout.RESIZE_MODE_FIT
+        val aspect = if (videoSize.height > 0) videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height else 0f
+        crowsNestSubs?.setVideoAspect(if (fits) aspect else 0f)
+    }
+
     private lateinit var playerFullscreenHelper: PlayerFullscreenHelper
     lateinit var playerLockScreenHelper: PlayerLockScreenHelper
     lateinit var playerGestureHelper: PlayerGestureHelper
@@ -114,6 +140,10 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
         // Observe ViewModel
         viewModel.player.observe(this) { player ->
             playerView.player = player
+            subsPlayer?.removeListener(subsListener)
+            subsPlayer = player
+            player?.addListener(subsListener)
+            player?.let { updateSubtitleFrame(it.videoSize) }
             // Automatically close fragment, unless we're in PiP mode
             if (player == null && !(AndroidVersion.isAtLeastN && requireActivity().isInPictureInPictureMode)) {
                 parentFragmentManager.popBackStack()
@@ -251,6 +281,12 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
                 Typeface.create("sans-serif-medium", Typeface.NORMAL),
             ),
         )
+        crowsNestSubs = CrowsNestSubtitleView(requireContext()).also { view ->
+            // the overlay covers the whole player (under the controls); media3's subtitle view only covers the
+            // picture, so it could never reach into the black bars
+            (playerView.overlayFrameLayout ?: playerView.subtitleView)
+                ?.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
         // Crow's Nest: subtitle timing (TV controls only)
         playerControlsBinding.subtitleOffsetButton?.setOnClickListener { showSubtitleOffsetDialog() }
 
@@ -560,6 +596,7 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
             SubtitleOffset.offsetMs = if (deltaMs == null) 0L else SubtitleOffset.offsetMs + deltaMs
             value.text = describe(SubtitleOffset.offsetMs)
             playerView.subtitleView?.setCues(emptyList()) // the line on screen belongs to the old timing
+            crowsNestSubs?.setCues(emptyList())
             handler.removeCallbacks(reapply)
             pending = true
             handler.postDelayed(reapply, SUBTITLE_REAPPLY_DELAY_MS)
@@ -621,6 +658,9 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
         activity?.window?.decorView?.let { root -> findWebView(root)?.requestFocus() }
         // Detach player from PlayerView
         playerView.player = null
+        subsPlayer?.removeListener(subsListener)
+        subsPlayer = null
+        crowsNestSubs = null
 
         // Set binding references to null
         _playerBinding = null

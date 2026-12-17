@@ -192,11 +192,37 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
+    // Crow's Nest: gate excessive D-pad key-repeat floods before they queue inside WebView's IPC router
+    // (fresh taps have repeatCount == 0 and pass through immediately; PlayerFragment handles its own keys)
+    private var lastDpadRepeatKey = 0
+    private var lastDpadRepeatAt = 0L
+
     // Crow's Nest: give the video player first go at remote keys while it's showing,
     // otherwise they reach the hidden web page underneath
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val player = supportFragmentManager.fragments.lastOrNull { it is PlayerFragment && it.isVisible } as PlayerFragment?
         if (player?.onTvKeyEvent(event) == true) return true
+        val code = event.keyCode
+        if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN ||
+            code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
+        ) {
+            if (event.action == KeyEvent.ACTION_UP) {
+                if (code == lastDpadRepeatKey) lastDpadRepeatKey = 0
+            } else if (event.action == KeyEvent.ACTION_DOWN) {
+                val now = event.eventTime
+                if (event.repeatCount == 0) {
+                    lastDpadRepeatKey = code
+                    lastDpadRepeatAt = now
+                } else {
+                    val minGap = if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) 145L else 115L
+                    if (code == lastDpadRepeatKey && now - lastDpadRepeatAt < minGap) {
+                        return true
+                    }
+                    lastDpadRepeatKey = code
+                    lastDpadRepeatAt = now
+                }
+            }
+        }
         return super.dispatchKeyEvent(event)
     }
 

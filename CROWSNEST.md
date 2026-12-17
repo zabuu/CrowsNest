@@ -14,8 +14,14 @@ Changes from upstream:
   (and `window.CrowsNestTV`), so server-side CSS/scripts can give the TV its own layout without touching browsers.
 - The video player works with the remote: OK pauses and shows the controls, Left/Right skip 10 s, Up jumps to
   subtitles/audio, Back hides the controls. On TVs the controls use a TV layout (`res/layout-television`).
-- Subtitles are white with a thin dark outline and no box, and can be shifted earlier/later by any amount
-  (timer button in the TV player controls; resets when playback stops).
+- Text subtitles use Inter (OFL, see `third_party/Inter-LICENSE.txt`) in light silver with a thin round outline and a
+  soft shadow. They follow the picture: in the black bars when there's room, otherwise right at the picture's edge.
+  They can be shifted earlier/later by any amount (timer button in the TV player controls; resets when playback stops).
+  Picture-based subtitles (PGS) keep media3's own rendering.
+- Caches server images, posters, logos, and icons locally (320 MB disk cache plus a small RAM cache, keyed by
+  Jellyfin's `tag` hash so updated artwork refreshes automatically), caches Jellyfin's versioned script bundles, and
+  keeps the WebView renderer at high priority on TV. Held D-pad repeats are paced so scrolling stops when you let go.
+- `NativeInterface.restartApp()` relaunches the app (the server-side TV menu's Restart button uses it).
 
 ## Building
 

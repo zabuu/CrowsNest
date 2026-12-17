@@ -15,5 +15,6 @@ sealed class ActivityEvent {
     data object OpenSettings : ActivityEvent()
     data object SelectServer : ActivityEvent()
     data object ExitApp : ActivityEvent()
+    data object RestartApp : ActivityEvent()
     data object OpenDownloads : ActivityEvent()
 }

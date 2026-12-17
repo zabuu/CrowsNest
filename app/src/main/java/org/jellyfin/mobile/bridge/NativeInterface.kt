@@ -176,6 +176,12 @@ class NativeInterface(private val context: Context) : KoinComponent {
         emitEvent(ActivityEvent.OpenSettings)
     }
 
+    /** Crow's Nest: the TV side menu's Restart button. */
+    @JavascriptInterface
+    fun restartApp() {
+        emitEvent(ActivityEvent.RestartApp)
+    }
+
     @JavascriptInterface
     fun openServerSelection() {
         emitEvent(ActivityEvent.SelectServer)

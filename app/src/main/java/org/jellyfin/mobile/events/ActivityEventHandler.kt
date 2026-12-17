@@ -108,6 +108,15 @@ class ActivityEventHandler(
             ActivityEvent.SelectServer -> {
                 mainViewModel.resetServer()
             }
+            ActivityEvent.RestartApp -> {
+                // Crow's Nest: relaunch in a fresh process, so the page reloads with the server's latest
+                // scripts and the once-per-launch update check runs again
+                val launch = packageManager.getLaunchIntentForPackage(packageName)?.component
+                if (launch != null) {
+                    startActivity(Intent.makeRestartActivityTask(launch))
+                    Runtime.getRuntime().exit(0)
+                }
+            }
             ActivityEvent.ExitApp -> {
                 if (serviceBinder?.isPlaying == true) {
                     moveTaskToBack(false)
