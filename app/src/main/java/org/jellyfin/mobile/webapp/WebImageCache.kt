@@ -212,6 +212,10 @@ class WebImageCache(
      * Never matches index.html, JavaScriptInjector scripts, or live API endpoints.
      */
     private fun isVersionedStaticBundle(path: String, query: String?): Boolean {
+        // Scripts and styles are left to the WebView's own HTTP cache: responses supplied through
+        // shouldInterceptRequest never get V8's compiled-code cache, so every launch recompiled all of
+        // jellyfin-web (~1 s for the main bundle alone on the TV box).
+        if (!CACHE_WEB_BUNDLES) return false
         if (path.contains("/javascriptinjector/") || path.endsWith(".html")) return false
         if (!(path.endsWith(".js") || path.endsWith(".css"))) return false
         val hasQuery = !query.isNullOrEmpty()
@@ -241,6 +245,7 @@ class WebImageCache(
     }
 
     companion object {
+        private const val CACHE_WEB_BUNDLES = false
         private const val CACHE_DIR_NAME = "web_images"
         private const val CACHE_SIZE_BYTES = 320L * 1024L * 1024L
         private const val RAM_CACHE_BYTES = 24 * 1024 * 1024

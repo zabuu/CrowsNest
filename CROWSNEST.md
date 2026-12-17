@@ -19,7 +19,8 @@ Changes from upstream:
   They can be shifted earlier/later by any amount (timer button in the TV player controls; resets when playback stops).
   Picture-based subtitles (PGS) keep media3's own rendering.
 - Caches server images, posters, logos, and icons locally (320 MB disk cache plus a small RAM cache, keyed by
-  Jellyfin's `tag` hash so updated artwork refreshes automatically), caches Jellyfin's versioned script bundles, and
+  Jellyfin's `tag` hash so updated artwork refreshes automatically). Scripts are left to the WebView's own cache so
+  V8 can reuse compiled code between launches (intercepted responses never get a code cache), and the app
   keeps the WebView renderer at high priority on TV. Held D-pad repeats are paced so scrolling stops when you let go.
 - `NativeInterface.restartApp()` relaunches the app (the server-side TV menu's Restart button uses it).
 
