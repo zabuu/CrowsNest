@@ -23,6 +23,13 @@ Changes from upstream:
   V8 can reuse compiled code between launches (intercepted responses never get a code cache), and the app
   keeps the WebView renderer at high priority on TV. Held D-pad repeats are paced so scrolling stops when you let go.
 - `NativeInterface.restartApp()` relaunches the app (the server-side TV menu's Restart button uses it).
+- Games plugin support (pages under `/Games/Web/`, e.g. the Jellyfin Games plugin's
+  player): when the page calls `CrowsNestGames.setCapture(true)`, every remote key, including Back, goes to the page
+  (`window.cnestGamesKey(code, down, repeat)`) instead of the app, so Back opens the game's own menu and never leaves
+  the game. Gamepad buttons and sticks still reach the WebView's Gamepad API and are also reported to
+  `window.cnestGamesPad(deviceId, kind, name, value, deviceName)` (fallback; connect/disconnect as `device` events).
+  Physical keyboards keep typing into the page. Without capture, Back on such a page goes back in its own history.
+  Code: `webapp/GamesBridge.kt`, hooked from `MainActivity.dispatchKeyEvent` / `dispatchGenericMotionEvent`.
 
 ## Building
 

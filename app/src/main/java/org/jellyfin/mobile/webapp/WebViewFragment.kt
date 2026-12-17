@@ -65,6 +65,10 @@ class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClien
 
     lateinit var server: ServerEntity
         private set
+
+    // Crow's Nest: remote/gamepad input for the Games plugin's player (see GamesBridge)
+    var gamesBridge: GamesBridge? = null
+        private set
     private var connected = false
     private val timeoutRunnable = Runnable {
         handleError()
@@ -187,6 +191,7 @@ class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClien
 
     override fun onDestroyView() {
         super.onDestroyView()
+        gamesBridge = null
         webViewBinding = null
     }
 
@@ -208,6 +213,7 @@ class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClien
         addJavascriptInterface(nativePlayer, "NativePlayer")
         addJavascriptInterface(externalPlayer, "ExternalPlayer")
         addJavascriptInterface(mediaSegments, "MediaSegments")
+        gamesBridge = GamesBridge(this).also { addJavascriptInterface(it, GamesBridge.JS_NAME) }
 
         loadUrl("${server.hostname.trimEnd('/')}/")
         postDelayed(timeoutRunnable, Constants.INITIAL_CONNECTION_TIMEOUT)

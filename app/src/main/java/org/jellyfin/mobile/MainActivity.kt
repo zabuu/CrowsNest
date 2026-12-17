@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.IBinder
 import android.provider.Settings
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.OrientationEventListener
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -202,6 +203,7 @@ class MainActivity : AppCompatActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val player = supportFragmentManager.fragments.lastOrNull { it is PlayerFragment && it.isVisible } as PlayerFragment?
         if (player?.onTvKeyEvent(event) == true) return true
+        if (gamesBridge()?.onKeyEvent(event) == true) return true
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN ||
             code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
@@ -224,6 +226,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    // Crow's Nest: Games plugin pages get every remote key and gamepad stick movement (see GamesBridge)
+    private fun gamesBridge() =
+        (supportFragmentManager.findFragmentById(R.id.fragment_container) as? WebViewFragment)?.takeIf { it.isVisible }?.gamesBridge
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        gamesBridge()?.onMotionEvent(event)
+        return super.dispatchGenericMotionEvent(event)
     }
 
     override fun onUserLeaveHint() {
